@@ -78,6 +78,7 @@
 			import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
 			import { HEAD,ARMS,LEGS } from './constants.js';
+			import { servoCalculator, servoDisplay } from './servo_display.js';
 
 			//const setupModulePath = './setup_xbot.js';
 			const setupModulePath = './setup_michelle.js';
@@ -85,6 +86,7 @@
 
 			let _scene, _renderer, _camera, _stats, _clock;
 			let _mixer;
+			let _skeleton; // For servo position tracking
 
 			//----------------------------------------------------
 			
@@ -207,6 +209,14 @@
 					const getSkin = m => m.getObjectByProperty('isSkinnedMesh', true);
 					setup._skeleton      = getSkin(setup._model).skeleton;
 					setup.retarget._skin = getSkin(setup.retarget._model);
+				}
+
+				// Store skeleton reference for servo calculations
+				const targetModel = setup.retarget ? setup.retarget._model : setup._model;
+				const skinnedMesh = targetModel.getObjectByProperty('isSkinnedMesh', true);
+				if (skinnedMesh) {
+					_skeleton = skinnedMesh.skeleton;
+					servoCalculator.cacheBones(_skeleton);
 				}
 
 				_mixer = new THREE.AnimationMixer( setup.retarget ? setup.retarget._skin : setup._model );
@@ -341,6 +351,9 @@
 				_setup = _setupModule.createSetup();
 				await loadModels(_setup);
 				initSetup(_setup);
+
+				// Create servo display UI
+				servoDisplay.create();
 
 				// renderer
 				const [W, H] = [window.innerWidth, window.innerHeight];
@@ -546,6 +559,12 @@
 				const delta = _clock.getDelta();
 
 				_mixer.update( delta );
+
+				// Calculate and display servo positions from skeleton
+				if (_skeleton) {
+					const servoPositions = servoCalculator.calculateFromSkeleton(_skeleton);
+					servoDisplay.update(servoPositions);
+				}
 
 				_renderer.render( _scene, _camera );
 

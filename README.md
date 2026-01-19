@@ -1,5 +1,9 @@
 # threejs-osc-dance
 
+# running
+python3 -m http.server 8000
+open http://localhost:8000/
+
 This is a web-based proof-of-concept for controlling character dance animations using OSC-like messages.  
 It is designed with livecoding workflows in mind.
 
